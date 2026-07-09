@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0c0e12" />
+<title>Contador de Bote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #0a0c10;
+  --surface: #141820;
+  --surface-2: #1a1f28;
+  --surface-3: #222832;
+  --inset: #0d1016;
+  --border: rgba(255,255,255,0.07);
+  --border-2: rgba(255,255,255,0.11);
+  --text: #f2f4f7;
+  --text-2: #a0a8b5;
+  --text-3: #636d7a;
+  --gold: #d4a853;
+  --gold-dim: rgba(212,168,83,0.14);
+  --gold-glow: rgba(212,168,83,0.22);
+  --sala: #5b9fd4;
+  --sala-dim: rgba(91,159,212,0.14);
+  --cocina: #c97b4a;
+  --cocina-dim: rgba(201,123,74,0.14);
+  --ok: #4caf82;
+  --ok-dim: rgba(76,175,130,0.14);
+  --err: #e05c6e;
+  --err-dim: rgba(224,92,110,0.14);
+  --wa: #25d366;
+  --nav-h: 64px;
+  --topbar-h: 56px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --r: 14px;
+  --font: "DM Sans", system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse 90% 60% at 50% -10%, rgba(212,168,83,0.07), transparent 60%);
+  pointer-events: none;
+}
+
+/* ── App shell ── */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+  background: var(--bg);
+  box-shadow: 0 0 80px rgba(0,0,0,0.5);
+}
+
+/* ── Top bar ── */
+.topbar {
+  flex-shrink: 0;
+  height: calc(var(--topbar-h) + var(--safe-t));
+  padding-top: var(--safe-t);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 20px;
+  padding-right: 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10,12,16,0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 10;
+}
+
+.topbar-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.topbar-sub {
+  font-size: 0.72rem;
+  color: var(--text-3);
+  margin-top: 1px;
+}
+
+.topbar-action {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+/* ── Main scroll area ── */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.view {
+  display: none;
+  padding: 16px 16px 24px;
+  animation: viewIn 0.22s ease;
+}
+
+.view.active { display: block; }
+
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Bottom nav ── */
+.bottom-nav {
+  flex-shrink: 0;
+  height: calc(var(--nav-h) + var(--safe-b));
+  padding-bottom: var(--safe-b);
+  display: flex;
+  background: rgba(14,17,22,0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  z-index: 20;
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: var(--text-3);
+  font-family: var(--font);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 0.15s;
+  padding: 8px 4px;
+  position: relative;
+}
+
+.nav-item .nav-icon { font-size: 1.35rem; line-height: 1; transition: transform 0.15s; }
+.nav-item.active { color: var(--gold); }
+.nav-item.active .nav-icon { transform: scale(1.1); }
+
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 2px;
+  background: var(--gold);
+  border-radius: 0 0 2px 2px;
+}
+
+.nav-badge {
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 22px);
+  background: var(--gold);
+  color: #1a1408;
+  font-size: 0.58rem;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+}
+
+/* ── Cards ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.card-pad { padding: 16px; }
+
+.card-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-3);
+  margin-bottom: 10px;
+}
+
+/* ── Bote hero ── */
+.bote-card {
+  background: linear-gradient(135deg, #1e1a10 0%, var(--surface) 60%);
+  border-color: rgba(212,168,83,0.2);
+  padding: 20px 16px;
+  margin-bottom: 16px;
+}
+
+.bote-label { font-size: 0.75rem; color: var(--text-2); margin-bottom: 8px; }
+
+.bote-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.bote-currency {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.bote-input-wrap input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  min-width: 0;
+}
+
+.bote-input-wrap input::placeholder { color: var(--text-3); }
+
+.bote-stats {
+  display: flex;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.bote-stat .val {
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bote-stat .lbl { font-size: 0.68rem; color: var(--text-3); margin-top: 2px; }
+
+/* ── Section tabs (sala/cocina) ── */
+.seg-tabs {
+  display: flex;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 3px;
+  margin-bottom: 14px;
+}
+
+.seg-tab {
+  flex: 1;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  padding: 9px;
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.seg-tab.active-sala { background: var(--sala-dim); color: var(--sala); }
+.seg-tab.active-cocina { background: var(--cocina-dim); color: var(--cocina); }
+
+/* ── Forms ── */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 80px;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+input[type="text"],
+input[type="number"] {
+  width: 100%;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-family: var(--font);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-glow);
+}
+
+input::placeholder { color: var(--text-3); }
+
+.field-lbl {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 5px;
+}
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-family: var(--font);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.15s;
+  width: 100%;
+}
+
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.4; pointer-events: none; }
+
+.btn-gold {
+  background: linear-gradient(135deg, var(--gold), #c49a3f);
+  color: #1a1408;
+  box-shadow: 0 4px 16px rgba(212,168,83,0.25);
+}
+
+.btn-ghost {
+  background: var(--surface-2);
+  color: var(--text-2);
+  border: 1px solid var(--border);
+}
+
+.btn-err {
+  background: var(--err-dim);
+  color: var(--err);
+  border: 1px solid rgba(224,92,110,0.2);
+}
+
+.btn-wa { background: var(--wa); color: #fff; }
+.btn-wa.copied { background: var(--ok); }
+
+.btn-sm {
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  width: auto;
+}
+
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  flex-shrink: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.btn-icon:hover { border-color: var(--border-2); }
+.btn-icon.edit:hover { color: var(--gold); border-color: rgba(212,168,83,0.3); background: var(--gold-dim); }
+.btn-icon.del:hover { color: var(--err); border-color: rgba(224,92,110,0.3); background: var(--err-dim); }
+.btn-icon.ok { color: var(--ok); border-color: rgba(76,175,130,0.3); background: var(--ok-dim); }
+
+/* ── Worker list rows ── */
+.list { display: flex; flex-direction: column; }
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  animation: rowIn 0.2s ease;
+}
+
+.list-row:last-child { border-bottom: none; }
+
+@keyframes rowIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  text-transform: uppercase;
+}
+
+.avatar.sala { background: var(--sala-dim); color: var(--sala); }
+.avatar.cocina { background: var(--cocina-dim); color: var(--cocina); }
+.avatar.gold { background: var(--gold-dim); color: var(--gold); }
+
+.row-body { flex: 1; min-width: 0; }
+.row-name { font-weight: 600; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-meta { font-size: 0.75rem; color: var(--text-3); margin-top: 2px; }
+
+.row-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pay-tag {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.hours-tag {
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.edit-inline {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  align-items: center;
+}
+
+.edit-inline input { flex: 1; padding: 8px 10px; font-size: 0.85rem; }
+.edit-inline input.num { flex: 0 0 72px; }
+
+/* ── Chips (quick add) ── */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.chip {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.chip:not(.used):active { transform: scale(0.95); background: var(--gold-dim); border-color: rgba(212,168,83,0.3); color: var(--gold); }
+.chip.used { opacity: 0.35; pointer-events: none; }
+
+/* ── Empty state ── */
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-3);
+}
+
+.empty-icon { font-size: 2.5rem; margin-bottom: 10px; opacity: 0.4; }
+.empty p { font-size: 0.85rem; line-height: 1.5; }
+.empty strong { color: var(--text-2); }
+
+/* ── Results panel ── */
+.result-panel {
+  background: var(--surface);
+  border: 1px solid rgba(76,175,130,0.2);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-top: 16px;
+  animation: viewIn 0.3s ease;
+}
+
+.result-head {
+  background: var(--ok-dim);
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(76,175,130,0.15);
+}
+
+.result-head h3 { font-size: 0.9rem; font-weight: 700; color: var(--ok); }
+.result-head p { font-size: 0.75rem; color: var(--text-2); margin-top: 2px; }
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.result-stat {
+  background: var(--surface);
+  padding: 12px 8px;
+  text-align: center;
+}
+
+.result-stat .v { font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.result-stat .l { font-size: 0.62rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 3px; }
+.result-stat.gold .v { color: var(--gold); }
+.result-stat.blue .v { color: var(--sala); }
+.result-stat.green .v { color: var(--ok); }
+
+.share-pre {
+  padding: 14px 16px;
+  font-family: var(--font);
+  font-size: 0.78rem;
+  line-height: 1.65;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 200px;
+  overflow-y: auto;
+  background: var(--inset);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.recalc-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--gold-dim);
+  border: 1px solid rgba(212,168,83,0.2);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  color: var(--gold);
+  margin-bottom: 12px;
+}
+
+/* ── Equipo view ── */
+.equipo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.equipo-count {
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+
+.equipo-add {
+  margin-bottom: 14px;
+}
+
+/* ── Historial ── */
+.hist-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  margin-bottom: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.hist-card:active { border-color: var(--border-2); }
+
+.hist-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.hist-date-block .day {
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-date-block .month {
+  font-size: 0.68rem;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 2px;
+}
+
+.hist-info { flex: 1; min-width: 0; }
+.hist-info .title { font-weight: 600; font-size: 0.9rem; }
+.hist-info .sub { font-size: 0.75rem; color: var(--text-3); margin-top: 2px; }
+
+.hist-amount {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.hist-chevron {
+  color: var(--text-3);
+  font-size: 0.8rem;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+
+.hist-card.open .hist-chevron { transform: rotate(180deg); }
+
+.hist-detail {
+  display: none;
+  border-top: 1px solid var(--border);
+  padding: 14px 16px;
+  background: var(--inset);
+}
+
+.hist-card.open .hist-detail { display: block; }
+
+.hist-detail-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hist-detail-actions .btn { flex: 1; }
+
+.hist-group-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-3);
+  margin: 10px 0 6px;
+}
+
+.hist-group-title:first-child { margin-top: 0; }
+
+.hist-worker-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 0.82rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.hist-worker-line:last-child { border-bottom: none; }
+.hist-worker-line .name { color: var(--text-2); }
+.hist-worker-line .amt { font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+/* ── Modal / sheet ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+.overlay.center { align-items: center; padding: 20px; }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.sheet {
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-width: 480px;
+  padding: 20px 20px calc(20px + var(--safe-b));
+  animation: sheetUp 0.28s cubic-bezier(0.34,1.1,0.64,1);
+}
+
+.overlay.center .sheet {
+  border-radius: var(--r);
+  max-width: 360px;
+  padding-bottom: 20px;
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.sheet-handle {
+  width: 36px;
+  height: 4px;
+  background: var(--border-2);
+  border-radius: 999px;
+  margin: 0 auto 16px;
+}
+
+.sheet h3 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; }
+.sheet-actions { display: flex; gap: 8px; margin-top: 16px; }
+.sheet-actions .btn { flex: 1; }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: calc(var(--nav-h) + var(--safe-b) + 16px);
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--surface-2);
+  border: 1px solid var(--border-2);
+  color: var(--text);
+  padding: 11px 18px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  opacity: 0;
+  transition: all 0.3s cubic-bezier(0.34,1.2,0.64,1);
+  z-index: 200;
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: calc(100% - 32px);
+  text-align: center;
+}
+
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.hidden { display: none !important; }
+
+.group-hdr {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-3);
+  padding: 10px 14px 6px;
+  background: var(--inset);
+  border-bottom: 1px solid var(--border);
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <header class="topbar" id="topbar">
+    <div>
+      <div class="topbar-title" id="topTitle">Bote de hoy</div>
+      <div class="topbar-sub" id="topSub">Reparto del día</div>
+    </div>
+    <button class="topbar-action hidden" id="topAction"></button>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+
+    <!-- ══ VIEW: BOTE ══ -->
+    <div class="view active" id="view-bote">
+
+      <div class="bote-card card">
+        <div class="bote-label">Total del bote del día</div>
+        <div class="bote-input-wrap">
+          <span class="bote-currency">€</span>
+          <input type="number" id="boteTotal" min="0" step="0.01" placeholder="0,00" inputmode="decimal" aria-label="Total del bote" />
+        </div>
+        <div class="bote-stats">
+          <div class="bote-stat">
+            <div class="val" id="statWorkers">0</div>
+            <div class="lbl">Trabajadores</div>
+          </div>
+          <div class="bote-stat">
+            <div class="val" id="statHoras">0 h</div>
+            <div class="lbl">Horas totales</div>
+          </div>
+          <div class="bote-stat">
+            <div class="val" id="statSecciones">0 / 0</div>
+            <div class="lbl">Sala / Cocina</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="recalc-banner hidden" id="recalcBanner">
+        ⚠️ Datos modificados — vuelve a calcular el reparto
+      </div>
+
+      <div class="seg-tabs" id="segTabs">
+        <button class="seg-tab active-sala" data-seg="sala" id="tabSala">🍷 Sala <span id="cntSala">0</span></button>
+        <button class="seg-tab" data-seg="cocina" id="tabCocina">👨‍🍳 Cocina <span id="cntCocina">0</span></button>
+      </div>
+
+      <!-- Panel Sala -->
+      <div id="panelSala">
+        <div class="chips" id="chipsSala"></div>
+        <div class="card card-pad" style="margin-bottom:12px">
+          <div class="form-grid">
+            <div>
+              <div class="field-lbl">Nombre</div>
+              <input type="text" id="nombreSala" placeholder="Nombre" autocomplete="off" />
+            </div>
+            <div>
+              <div class="field-lbl">Horas</div>
+              <input type="number" id="horasSala" placeholder="8" min="0.25" step="0.25" inputmode="decimal" />
+            </div>
+          </div>
+          <button class="btn btn-ghost" id="btnAddSala">+ Añadir a Sala</button>
+        </div>
+        <div class="card">
+          <div class="list" id="listaSala"></div>
+        </div>
+      </div>
+
+      <!-- Panel Cocina -->
+      <div id="panelCocina" class="hidden">
+        <div class="chips" id="chipsCocina"></div>
+        <div class="card card-pad" style="margin-bottom:12px">
+          <div class="form-grid">
+            <div>
+              <div class="field-lbl">Nombre</div>
+              <input type="text" id="nombreCocina" placeholder="Nombre" autocomplete="off" />
+            </div>
+            <div>
+              <div class="field-lbl">Horas</div>
+              <input type="number" id="horasCocina" placeholder="8" min="0.25" step="0.25" inputmode="decimal" />
+            </div>
+          </div>
+          <button class="btn btn-ghost" id="btnAddCocina">+ Añadir a Cocina</button>
+        </div>
+        <div class="card">
+          <div class="list" id="listaCocina"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px">
+        <button class="btn btn-gold" id="btnCalcular">Calcular reparto</button>
+      </div>
+
+      <div class="result-panel hidden" id="resultPanel">
+        <div class="result-head">
+          <h3>✅ Reparto calculado</h3>
+          <p id="resFecha"></p>
+        </div>
+        <div class="result-stats">
+          <div class="result-stat gold"><div class="v" id="resBote">—</div><div class="l">Bote</div></div>
+          <div class="result-stat blue"><div class="v" id="resHoras">—</div><div class="l">Horas</div></div>
+          <div class="result-stat green"><div class="v" id="resValorHora">—</div><div class="l">€/hora</div></div>
+        </div>
+        <div class="list" id="listaResultados"></div>
+        <pre class="share-pre" id="shareText"></pre>
+        <div style="padding:12px">
+          <button class="btn btn-wa" id="btnCopiar">📋 Copiar para WhatsApp</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ VIEW: EQUIPO ══ -->
+    <div class="view" id="view-equipo">
+      <div class="equipo-header">
+        <div>
+          <div style="font-weight:700;font-size:1rem">Equipo guardado</div>
+          <div class="equipo-count" id="equipoCount">0 trabajadores</div>
+        </div>
+        <button class="btn btn-sm btn-gold" id="btnAddEquipo">+ Nuevo</button>
+      </div>
+
+      <div class="seg-tabs" id="equipoSegTabs">
+        <button class="seg-tab active-sala" data-eq="sala">🍷 Sala</button>
+        <button class="seg-tab" data-eq="cocina">👨‍🍳 Cocina</button>
+      </div>
+
+      <div class="card" id="equipoListSala">
+        <div class="list" id="equipoSala"></div>
+      </div>
+      <div class="card hidden" id="equipoListCocina">
+        <div class="list" id="equipoCocina"></div>
+      </div>
+    </div>
+
+    <!-- ══ VIEW: HISTORIAL ══ -->
+    <div class="view" id="view-historial">
+      <div class="equipo-header" style="margin-bottom:16px">
+        <div>
+          <div style="font-weight:700;font-size:1rem">Repartos anteriores</div>
+          <div class="equipo-count" id="histCount">0 registros</div>
+        </div>
+      </div>
+      <div id="histList"></div>
+    </div>
+
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <button class="nav-item active" data-view="bote" aria-label="Bote de hoy">
+      <span class="nav-icon">💰</span>
+      <span>Bote</span>
+    </button>
+    <button class="nav-item" data-view="equipo" aria-label="Equipo">
+      <span class="nav-icon">👥</span>
+      <span>Equipo</span>
+    </button>
+    <button class="nav-item" data-view="historial" aria-label="Historial">
+      <span class="nav-icon">📋</span>
+      <span>Historial</span>
+      <span class="nav-badge hidden" id="histBadge">0</span>
+    </button>
+  </nav>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const KEY = "contador_bote_v4";
+  const $ = (id) => document.getElementById(id);
+
+  const state = {
+    sala: [], cocina: [], bote: 0,
+    registry: { sala: [], cocina: [] },
+    history: []
+  };
+
+  let currentSeg = "sala";
+  let currentEq = "sala";
+  let currentView = "bote";
+  let editingId = null, editingSec = null;
+  let hasResults = false;
+  let lastShare = "";
+
+  // ── Storage ──
+  function load() {
+    try {
+      const keys = ["contador_bote_v4","contador_bote_data_v3","contador_bote_data_v2","contador_bote_data_v1"];
+      let raw = null;
+      for (const k of keys) { raw = localStorage.getItem(k); if (raw) break; }
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (Array.isArray(d.sala)) state.sala = d.sala;
+      if (Array.isArray(d.cocina)) state.cocina = d.cocina;
+      if (typeof d.bote === "number") state.bote = d.bote;
+      if (d.registry) {
+        if (Array.isArray(d.registry.sala)) state.registry.sala = d.registry.sala;
+        if (Array.isArray(d.registry.cocina)) state.registry.cocina = d.registry.cocina;
+      }
+      if (Array.isArray(d.history)) state.history = d.history;
+      state.sala.forEach(w => regName("sala", w.nombre));
+      state.cocina.forEach(w => regName("cocina", w.nombre));
+    } catch(e) { console.warn(e); }
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
+  }
+
+  function regName(sec, name) {
+    name = name.trim();
+    if (!name) return;
+    const l = state.registry[sec];
+    if (!l.some(n => n.toLowerCase() === name.toLowerCase())) {
+      l.push(name);
+      l.sort((a,b) => a.localeCompare(b,"es"));
+    }
+  }
+
+  function unregName(sec, name) {
+    state.registry[sec] = state.registry[sec].filter(n => n.toLowerCase() !== name.trim().toLowerCase());
+  }
+
+  // ── Utils ──
+  const fmtE = n => n.toLocaleString("es-ES",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmtN = n => n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+  const ini = n => n.split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const sumH = arr => arr.reduce((a,w) => a + w.horas, 0);
+  const inList = (arr, name, excl) => arr.some(w => w.nombre.toLowerCase() === name.trim().toLowerCase() && w.id !== excl);
+
+  function fmtFecha(d) {
+    return d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  }
+
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  async function copyTxt(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch(e) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.cssText = "position:fixed;left:-9999px";
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    }
+  }
+
+  function markStale() {
+    if (hasResults) {
+      $("recalcBanner").classList.remove("hidden");
+      state.sala.forEach(w => delete w.pay);
+      state.cocina.forEach(w => delete w.pay);
+      hasResults = false;
+      $("resultPanel").classList.add("hidden");
+    }
+  }
+
+  function buildShare(fecha, bote, totalH, valH) {
+    const lines = [
+      "🍽️ REPARTO DEL BOTE",
+      "📅 " + cap(fmtFecha(fecha)),
+      "",
+      "💰 Total bote: " + fmtE(bote),
+      "⏱️ Total horas: " + fmtN(totalH) + " h",
+      "💶 Valor/hora: " + fmtE(valH),
+      ""
+    ];
+    [{t:"SALA",items:state.sala},{t:"COCINA",items:state.cocina}].forEach(g => {
+      if (!g.items.length) return;
+      lines.push("— " + g.t + " —");
+      g.items.forEach(w => lines.push("• " + w.nombre + " (" + fmtN(w.horas) + " h) → " + fmtE(w.pay)));
+      lines.push("");
+    });
+    const rep = [...state.sala,...state.cocina].reduce((a,w)=>a+w.pay,0);
+    lines.push("✅ Total repartido: " + fmtE(rep));
+    return lines.join("\n").trim();
+  }
+
+  // ── Navigation ──
+  const viewMeta = {
+    bote:      { title: "Bote de hoy",    sub: "Reparto del día" },
+    equipo:    { title: "Equipo",         sub: "Trabajadores guardados" },
+    historial: { title: "Historial",      sub: "Repartos anteriores" }
+  };
+
+  function goView(name) {
+    currentView = name;
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    $("view-" + name).classList.add("active");
+    document.querySelectorAll(".nav-item").forEach(n => {
+      n.classList.toggle("active", n.dataset.view === name);
+    });
+    const m = viewMeta[name];
+    $("topTitle").textContent = m.title;
+    $("topSub").textContent = m.sub;
+    $("topAction").classList.toggle("hidden", name !== "bote");
+    $("main").scrollTop = 0;
+    if (name === "historial") renderHistorial();
+    if (name === "equipo") renderEquipo();
+  }
+
+  document.querySelectorAll(".nav-item").forEach(btn => {
+    btn.addEventListener("click", () => goView(btn.dataset.view));
+  });
+
+  $("topAction").textContent = "Nuevo día";
+  $("topAction").addEventListener("click", nuevoDia);
+
+  // ── Segmented tabs (bote) ──
+  function setSeg(sec) {
+    currentSeg = sec;
+    $("panelSala").classList.toggle("hidden", sec !== "sala");
+    $("panelCocina").classList.toggle("hidden", sec !== "cocina");
+    $("tabSala").className = "seg-tab" + (sec === "sala" ? " active-sala" : "");
+    $("tabCocina").className = "seg-tab" + (sec === "cocina" ? " active-cocina" : "");
+  }
+
+  $("tabSala").addEventListener("click", () => setSeg("sala"));
+  $("tabCocina").addEventListener("click", () => setSeg("cocina"));
+
+  // ── Segmented tabs (equipo) ──
+  function setEq(sec) {
+    currentEq = sec;
+    $("equipoListSala").classList.toggle("hidden", sec !== "sala");
+    $("equipoListCocina").classList.toggle("hidden", sec !== "cocina");
+    document.querySelectorAll("#equipoSegTabs .seg-tab").forEach((t,i) => {
+      t.className = "seg-tab" + (t.dataset.eq === sec ? (sec==="sala"?" active-sala":" active-cocina") : "");
+    });
+  }
+
+  document.querySelectorAll("#equipoSegTabs .seg-tab").forEach(t => {
+    t.addEventListener("click", () => setEq(t.dataset.eq));
+  });
+
+  // ── Sheet modal ──
+  function openSheet(html, onSave) {
+    const ov = document.createElement("div");
+    ov.className = "overlay";
+    ov.innerHTML = `<div class="sheet"><div class="sheet-handle"></div>${html}</div>`;
+    document.body.appendChild(ov);
+    const close = () => ov.remove();
+    ov.addEventListener("click", e => { if (e.target === ov) close(); });
+    ov.querySelector("[data-cancel]")?.addEventListener("click", close);
+    ov.querySelector("[data-save]")?.addEventListener("click", () => {
+      if (onSave(ov)) close();
+    });
+    const first = ov.querySelector("input");
+    if (first) setTimeout(() => first.focus(), 100);
+    return ov;
+  }
+
+  // ── Render worker list ──
+  function renderWorkers(sec, container) {
+    const arr = state[sec];
+    container.innerHTML = "";
+    if (!arr.length) {
+      container.innerHTML = `<div class="empty"><div class="empty-icon">👤</div><p>Sin trabajadores.<br><strong>Añade alguien</strong> o selecciona del equipo guardado.</p></div>`;
+      return;
+    }
+    arr.forEach(w => {
+      const editing = editingId === w.id && editingSec === sec;
+      const row = document.createElement("div");
+      row.className = "list-row";
+
+      if (editing) {
+        row.innerHTML = `
+          <div class="edit-inline">
+            <input type="text" class="e-name" value="${esc(w.nombre)}" />
+            <input type="number" class="e-hours num" value="${w.horas}" min="0.25" step="0.25" inputmode="decimal" />
+          </div>
+          <div class="row-right">
+            <button class="btn-icon ok" data-s>✓</button>
+            <button class="btn-icon" data-c>✕</button>
+          </div>`;
+        const doSave = () => {
+          const nn = row.querySelector(".e-name").value.trim();
+          const nh = parseFloat(row.querySelector(".e-hours").value);
+          if (!nn) { toast("Nombre vacío"); return; }
+          if (isNaN(nh) || nh <= 0) { toast("Horas inválidas"); return; }
+          if (inList(arr, nn, w.id)) { toast(nn + " ya está en el bote"); return; }
+          const old = w.nombre;
+          w.nombre = nn; w.horas = nh;
+          regName(sec, nn);
+          if (old.toLowerCase() !== nn.toLowerCase()) {
+            unregName(sec, old); regName(sec, nn);
+          }
+          editingId = editingSec = null;
+          save(); markStale(); render();
+          toast("Actualizado");
+        };
+        row.querySelector("[data-s]").addEventListener("click", doSave);
+        row.querySelector("[data-c]").addEventListener("click", () => { editingId = editingSec = null; render(); });
+        row.querySelector(".e-name").addEventListener("keydown", e => { if (e.key==="Enter") doSave(); if (e.key==="Escape") row.querySelector("[data-c]").click(); });
+      } else {
+        const payHtml = w.pay !== undefined ? `<span class="pay-tag">${fmtE(w.pay)}</span>` : "";
+        row.innerHTML = `
+          <div class="avatar ${sec}">${ini(w.nombre)}</div>
+          <div class="row-body">
+            <div class="row-name">${esc(w.nombre)}</div>
+            <div class="row-meta">${sec === "sala" ? "Sala" : "Cocina"}</div>
+          </div>
+          <div class="row-right">
+            ${payHtml}
+            <span class="hours-tag">${fmtN(w.horas)} h</span>
+            <button class="btn-icon edit" data-e>✎</button>
+            <button class="btn-icon del" data-d>✕</button>
+          </div>`;
+        row.querySelector("[data-e]").addEventListener("click", () => { editingId = w.id; editingSec = sec; render(); });
+        row.querySelector("[data-d]").addEventListener("click", () => {
+          arr.splice(arr.findIndex(x=>x.id===w.id),1);
+          save(); markStale(); render();
+          toast("Eliminado");
+        });
+      }
+      container.appendChild(row);
+    });
+  }
+
+  function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
+
+  function renderChips(sec, container) {
+    const names = state.registry[sec];
+    const active = state[sec];
+    container.innerHTML = "";
+    if (!names.length) return;
+    names.forEach(name => {
+      const c = document.createElement("button");
+      c.className = "chip" + (inList(active, name) ? " used" : "");
+      c.textContent = name;
+      if (!inList(active, name)) {
+        c.addEventListener("click", () => {
+          const inp = sec === "sala" ? $("nombreSala") : $("nombreCocina");
+          const hrs = sec === "sala" ? $("horasSala") : $("horasCocina");
+          inp.value = name; hrs.value = ""; hrs.focus();
+        });
+      }
+      container.appendChild(c);
+    });
+  }
+
+  function renderResults() {
+    const list = $("listaResultados");
+    list.innerHTML = "";
+    [{s:"sala",l:"Sala"},{s:"cocina",l:"Cocina"}].forEach(g => {
+      if (!state[g.s].length) return;
+      const hdr = document.createElement("div");
+      hdr.className = "group-hdr";
+      hdr.textContent = g.l;
+      list.appendChild(hdr);
+      state[g.s].forEach(w => {
+        const row = document.createElement("div");
+        row.className = "list-row";
+        row.innerHTML = `
+          <div class="avatar ${g.s}">${ini(w.nombre)}</div>
+          <div class="row-body"><div class="row-name">${esc(w.nombre)}</div><div class="row-meta">${fmtN(w.horas)} h</div></div>
+          <span class="pay-tag">${fmtE(w.pay)}</span>`;
+        list.appendChild(row);
+      });
+    });
+  }
+
+  // ── Equipo view ──
+  function renderEquipoList(sec, container) {
+    const names = state.registry[sec];
+    container.innerHTML = "";
+    if (!names.length) {
+      container.innerHTML = `<div class="empty"><div class="empty-icon">👥</div><p>No hay trabajadores en <strong>${sec==="sala"?"Sala":"Cocina"}</strong>.<br>Pulsa <strong>+ Nuevo</strong> para añadir.</p></div>`;
+      return;
+    }
+    names.forEach(name => {
+      const inBote = inList(state[sec], name);
+      const row = document.createElement("div");
+      row.className = "list-row";
+      row.innerHTML = `
+        <div class="avatar ${sec}">${ini(name)}</div>
+        <div class="row-body">
+          <div class="row-name">${esc(name)}</div>
+          <div class="row-meta">${inBote ? "✓ En el bote de hoy" : sec === "sala" ? "Sala" : "Cocina"}</div>
+        </div>
+        <div class="row-right">
+          <button class="btn-icon edit" data-e>✎</button>
+          <button class="btn-icon del" data-d>✕</button>
+        </div>`;
+      row.querySelector("[data-e]").addEventListener("click", () => {
+        openSheet(`
+          <h3>Editar trabajador</h3>
+          <div class="field-lbl">Nombre</div>
+          <input type="text" id="shName" value="${esc(name)}" style="width:100%;margin-top:4px" />
+          <div class="sheet-actions">
+            <button class="btn btn-ghost" data-cancel>Cancelar</button>
+            <button class="btn btn-gold" data-save>Guardar</button>
+          </div>`, (ov) => {
+          const nn = ov.querySelector("#shName").value.trim();
+          if (!nn) { toast("Nombre vacío"); return false; }
+          if (names.some(n => n.toLowerCase()===nn.toLowerCase() && n.toLowerCase()!==name.toLowerCase())) {
+            toast("Ese nombre ya existe"); return false;
+          }
+          const idx = names.findIndex(n => n.toLowerCase() === name.toLowerCase());
+          if (idx > -1) names[idx] = nn;
+          state[sec].forEach(w => { if (w.nombre.toLowerCase() === name.toLowerCase()) w.nombre = nn; });
+          save(); markStale(); render();
+          toast("Nombre actualizado");
+          return true;
+        });
+      });
+      row.querySelector("[data-d]").addEventListener("click", () => {
+        if (!confirm("¿Eliminar a " + name + " del equipo guardado?")) return;
+        unregName(sec, name);
+        save(); render();
+        toast("Eliminado del equipo");
+      });
+      container.appendChild(row);
+    });
+  }
+
+  function renderEquipo() {
+    renderEquipoList("sala", $("equipoSala"));
+    renderEquipoList("cocina", $("equipoCocina"));
+    const total = state.registry.sala.length + state.registry.cocina.length;
+    $("equipoCount").textContent = total + " trabajador" + (total !== 1 ? "es" : "");
+  }
+
+  $("btnAddEquipo").addEventListener("click", () => {
+    openSheet(`
+      <h3>Añadir al equipo</h3>
+      <div class="field-lbl">Sección</div>
+      <div class="seg-tabs" style="margin-bottom:12px" id="shSeg">
+        <button class="seg-tab active-sala" data-s="sala" type="button">🍷 Sala</button>
+        <button class="seg-tab" data-s="cocina" type="button">👨‍🍳 Cocina</button>
+      </div>
+      <div class="field-lbl">Nombre</div>
+      <input type="text" id="shNewName" placeholder="Nombre del trabajador" style="width:100%;margin-top:4px" />
+      <div class="sheet-actions">
+        <button class="btn btn-ghost" data-cancel>Cancelar</button>
+        <button class="btn btn-gold" data-save>Añadir</button>
+      </div>`, (ov) => {
+      const name = ov.querySelector("#shNewName").value.trim();
+      let sec = "sala";
+      ov.querySelectorAll("#shSeg .seg-tab").forEach(t => {
+        if (t.classList.contains("active-sala") || t.classList.contains("active-cocina")) sec = t.dataset.s;
+      });
+      const activeBtn = ov.querySelector("#shSeg .active-sala, #shSeg .active-cocina");
+      if (activeBtn) sec = activeBtn.dataset.s;
+      if (!name) { toast("Nombre vacío"); return false; }
+      if (state.registry[sec].some(n => n.toLowerCase() === name.toLowerCase())) {
+        toast("Ya existe en " + sec); return false;
+      }
+      regName(sec, name);
+      save(); renderEquipo(); render();
+      toast("Añadido al equipo");
+      return true;
+    });
+    setTimeout(() => {
+      const ov = document.querySelector(".overlay");
+      if (!ov) return;
+      let shSec = "sala";
+      ov.querySelectorAll("#shSeg .seg-tab").forEach(t => {
+        t.addEventListener("click", () => {
+          shSec = t.dataset.s;
+          ov.querySelectorAll("#shSeg .seg-tab").forEach(x => {
+            x.className = "seg-tab" + (x.dataset.s === shSec ? (shSec==="sala"?" active-sala":" active-cocina") : "");
+          });
+        });
+      });
+    }, 50);
+  });
+
+  // ── Historial ──
+  function renderHistorial() {
+    const container = $("histList");
+    container.innerHTML = "";
+    const sorted = [...state.history].sort((a,b) => new Date(b.fecha) - new Date(a.fecha));
+
+    $("histCount").textContent = sorted.length + " registro" + (sorted.length !== 1 ? "s" : "");
+    const badge = $("histBadge");
+    if (sorted.length) { badge.textContent = sorted.length > 9 ? "9+" : sorted.length; badge.classList.remove("hidden"); }
+    else badge.classList.add("hidden");
+
+    if (!sorted.length) {
+      container.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><p>Aún no hay repartos guardados.<br>Calcula un reparto en <strong>Bote</strong> y se guardará aquí automáticamente.</p></div>`;
+      return;
+    }
+
+    sorted.forEach(h => {
+      const d = new Date(h.fecha);
+      const card = document.createElement("div");
+      card.className = "hist-card";
+      card.innerHTML = `
+        <div class="hist-card-head">
+          <div class="hist-date-block">
+            <div class="day">${d.getDate()}</div>
+            <div class="month">${d.toLocaleDateString("es-ES",{month:"short"})} ${d.getFullYear()}</div>
+          </div>
+          <div class="hist-info">
+            <div class="title">${cap(d.toLocaleDateString("es-ES",{weekday:"long"}))}</div>
+            <div class="sub">${h.totalWorkers} trabajadores · ${fmtN(h.totalHoras)} h · ${fmtE(h.valorHora)}/h</div>
+          </div>
+          <div class="hist-amount">${fmtE(h.bote)}</div>
+          <div class="hist-chevron">▼</div>
+        </div>
+        <div class="hist-detail" id="detail-${h.id}"></div>`;
+
+      const detail = card.querySelector(".hist-detail");
+      [{l:"Sala",items:h.sala},{l:"Cocina",items:h.cocina}].forEach(g => {
+        if (!g.items.length) return;
+        const gt = document.createElement("div");
+        gt.className = "hist-group-title";
+        gt.textContent = g.l;
+        detail.appendChild(gt);
+        g.items.forEach(w => {
+          const line = document.createElement("div");
+          line.className = "hist-worker-line";
+          line.innerHTML = `<span class="name">${esc(w.nombre)} <span style="color:var(--text-3)">(${fmtN(w.horas)} h)</span></span><span class="amt">${fmtE(w.pay)}</span>`;
+          detail.appendChild(line);
+        });
+      });
+
+      const actions = document.createElement("div");
+      actions.className = "hist-detail-actions";
+      actions.innerHTML = `
+        <button class="btn btn-wa btn-sm" data-copy>📋 Copiar</button>
+        <button class="btn btn-err btn-sm" data-del>🗑️ Eliminar</button>`;
+      detail.appendChild(actions);
+
+      card.querySelector(".hist-card-head").addEventListener("click", (e) => {
+        if (e.target.closest("[data-copy],[data-del]")) return;
+        card.classList.toggle("open");
+      });
+
+      actions.querySelector("[data-copy]").addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const ok = await copyTxt(h.shareText);
+        toast(ok ? "Copiado al portapapeles" : "Error al copiar");
+      });
+
+      actions.querySelector("[data-del]").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!confirm("¿Eliminar este reparto del historial?")) return;
+        state.history = state.history.filter(x => x.id !== h.id);
+        save(); renderHistorial();
+        toast("Reparto eliminado");
+      });
+
+      container.appendChild(card);
+    });
+  }
+
+  // ── Main render ──
+  function render() {
+    renderWorkers("sala", $("listaSala"));
+    renderWorkers("cocina", $("listaCocina"));
+    renderChips("sala", $("chipsSala"));
+    renderChips("cocina", $("chipsCocina"));
+
+    const hS = sumH(state.sala), hC = sumH(state.cocina);
+    $("cntSala").textContent = state.sala.length;
+    $("cntCocina").textContent = state.cocina.length;
+    $("statWorkers").textContent = state.sala.length + state.cocina.length;
+    $("statHoras").textContent = fmtN(hS + hC) + " h";
+    $("statSecciones").textContent = state.sala.length + " / " + state.cocina.length;
+    $("boteTotal").value = state.bote || "";
+
+    if (currentView === "equipo") renderEquipo();
+    if (currentView === "historial") renderHistorial();
+  }
+
+  // ── Add workers ──
+  function addWorker(sec) {
+    const nameEl = sec === "sala" ? $("nombreSala") : $("nombreCocina");
+    const hrsEl = sec === "sala" ? $("horasSala") : $("horasCocina");
+    const arr = state[sec];
+    const name = nameEl.value.trim();
+    const hrs = parseFloat(hrsEl.value);
+    if (!name) { toast("Introduce un nombre"); return; }
+    if (inList(arr, name)) { toast(name + " ya está en el bote"); return; }
+    if (isNaN(hrs) || hrs <= 0) { toast("Horas inválidas"); return; }
+    arr.push({ id: uid(), nombre: name, horas: hrs });
+    regName(sec, name);
+    nameEl.value = ""; hrsEl.value = "";
+    save(); markStale(); render();
+    toast("Añadido a " + (sec === "sala" ? "Sala" : "Cocina"));
+  }
+
+  $("btnAddSala").addEventListener("click", () => addWorker("sala"));
+  $("btnAddCocina").addEventListener("click", () => addWorker("cocina"));
+
+  $("nombreSala").addEventListener("keydown", e => { if (e.key==="Enter") addWorker("sala"); });
+  $("nombreCocina").addEventListener("keydown", e => { if (e.key==="Enter") addWorker("cocina"); });
+
+  $("boteTotal").addEventListener("input", e => {
+    state.bote = parseFloat(e.target.value) || 0;
+    save(); markStale();
+  });
+
+  // ── Calculate ──
+  $("btnCalcular").addEventListener("click", () => {
+    const all = [...state.sala, ...state.cocina];
+    if (!all.length) { toast("Añade trabajadores primero"); return; }
+    if (!state.bote || state.bote <= 0) { toast("Introduce el bote"); $("boteTotal").focus(); return; }
+    const totalH = sumH(all);
+    if (totalH <= 0) { toast("Horas totales inválidas"); return; }
+
+    const valH = state.bote / totalH;
+    all.forEach(w => { w.pay = Math.round(w.horas * valH * 100) / 100; });
+
+    const fecha = new Date();
+    lastShare = buildShare(fecha, state.bote, totalH, valH);
+
+    $("resFecha").textContent = cap(fmtFecha(fecha));
+    $("resBote").textContent = fmtE(state.bote);
+    $("resHoras").textContent = fmtN(totalH) + " h";
+    $("resValorHora").textContent = fmtE(valH);
+    $("shareText").textContent = lastShare;
+
+    renderResults();
+    hasResults = true;
+    $("recalcBanner").classList.add("hidden");
+    $("resultPanel").classList.remove("hidden");
+    $("resultPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    render();
+
+    // Save to history
+    state.history.push({
+      id: uid(),
+      fecha: fecha.toISOString(),
+      bote: state.bote,
+      totalHoras: totalH,
+      valorHora: valH,
+      totalWorkers: all.length,
+      sala: state.sala.map(w => ({ nombre: w.nombre, horas: w.horas, pay: w.pay })),
+      cocina: state.cocina.map(w => ({ nombre: w.nombre, horas: w.horas, pay: w.pay })),
+      shareText: lastShare
+    });
+    save();
+    toast("Reparto calculado y guardado");
+  });
+
+  $("btnCopiar").addEventListener("click", async () => {
+    if (!lastShare) return;
+    const ok = await copyTxt(lastShare);
+    if (ok) {
+      $("btnCopiar").textContent = "✓ Copiado — pega en WhatsApp";
+      $("btnCopiar").classList.add("copied");
+      toast("Texto copiado");
+      setTimeout(() => {
+        $("btnCopiar").textContent = "📋 Copiar para WhatsApp";
+        $("btnCopiar").classList.remove("copied");
+      }, 3000);
+    }
+  });
+
+  function nuevoDia() {
+    if (!confirm("¿Iniciar un nuevo día?\nSe borra el bote y la lista de hoy. El equipo e historial se mantienen.")) return;
+    state.sala = []; state.cocina = []; state.bote = 0;
+    hasResults = false; lastShare = "";
+    $("resultPanel").classList.add("hidden");
+    $("recalcBanner").classList.add("hidden");
+    save(); render();
+    toast("Nuevo día iniciado");
+  }
+
+  // ── Init ──
+  load();
+  render();
+  setSeg("sala");
+})();
+</script>
+</body>
+</html>
